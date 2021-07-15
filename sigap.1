@@ -1,0 +1,41 @@
+.\" Copyright 2021 Jacob R. Edwards
+.Dd April 8, 2021
+.Dt SIGAP 1
+.Os
+.Sh NAME
+.Nm sigap
+.Nd signal audio player
+.Sh SYNOPSIS
+.Nm
+.Op Fl p
+.Ar file ...
+.Sh DESCRIPTION
+The
+.Nm
+audio player plays the given files while waiting for signals to
+control it. The
+.Dv SIGINT
+signal skips current file, SIGINFO displays current filename.
+.Pp
+The options are as follows:
+.Bl -tag -width indent
+.It Fl p
+Ignore player errors.
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+Play files from the
+.Pa music
+directory:
+.Pp
+.Dl $ bigap music/*
+.Sh SEE ALSO
+.Xr sndfile-play 1
+.Sh AUTHORS
+.An Jacob R. Edwards
+.Sh CAVEATS
+If you want to use another program (such as
+.Xr xargs 1) ,
+to pass arguments, signals from the keyboard will be sent to the
+parent process.

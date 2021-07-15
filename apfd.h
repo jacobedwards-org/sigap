@@ -1,0 +1,1 @@
+char	*apfd(int fd);
