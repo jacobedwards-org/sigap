@@ -50,6 +50,9 @@ apfd(int fd)
 #ifdef POLL
 	struct pollfd pfd;
 
+	if (fd < 0)
+		return strerror(EBADF);
+
 	pfd.fd = fd;
 	pfd.events = POLLIN;
 	if (poll(&pfd, 1, INFTIM) == -1)
