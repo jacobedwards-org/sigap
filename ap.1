@@ -1,0 +1,27 @@
+.\" Copyright 2021 Jacob R. Edwards
+.Dd April 8, 2021
+.Dt AP 1
+.Os
+.Sh NAME
+.Nm ap
+.Nd simple audio player
+.Sh SYNOPSIS
+.Nm
+.Op Ar file
+.Sh DESCRIPTION
+The
+.Nm
+utility plays audio data from the standard input or, if given, from
+.Ar file .
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+Play the audio in
+.Pa file.ogg
+.Pp
+.Dl $ ap file.ogg
+.Sh SEE ALSO
+.Xr sigap 1 ,
+.Xr sndfile-play 1
+.Sh AUTHORS
+.An Jacob R. Edwards

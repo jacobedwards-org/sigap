@@ -1,4 +1,18 @@
-#include <ao/ao.h>
+/* Copyright 2021 Jacob R. Edwards
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
 
 #include <sys/wait.h>
 
@@ -23,15 +37,8 @@ static struct player {
 	pid_t pid;
 } player;
 
+static char *ap[] = { "ap", NULL };
 static int persist;
-
-void
-signals(void (*func)(int))
-{
-	signal(SIGCHLD, func);
-	signal(SIGINFO, func);
-	signal(SIGINT, func);
-}
 
 void
 handle(int sig)
@@ -77,12 +84,11 @@ play(char *path)
 		return player.pid == -1;
 	}
 
-	signals(SIG_DFL);
-	if ((status = apfd(open(path, O_RDONLY)))) {
-		fprintf(stderr, "%s: %s.\n", path, status);
-		_exit(1);
-	}
-	_exit(0);
+	if (dup2(open(path, O_RDONLY), 0) == -1)
+		die(path);
+	execvp(*ap, ap);
+	perror(*ap);
+	_exit(1);
 }
 
 int
@@ -91,29 +97,39 @@ main(int argc, char *argv[])
 	int c;
 	int i;
 
-	while ((c = getopt(argc, argv, "p")) != -1) {
+#ifdef __OpenBSD__
+	if (pledge("stdio rpath proc exec", NULL) == -1)
+		die("pledge");
+#endif
+
+	while ((c = getopt(argc, argv, "e:p")) != -1) {
 		switch (c) {
+		case 'e':
+			*ap = optarg;
+			break;
 		case 'p':
 			persist = 1;
 			break;
 		default:
-			fprintf(stderr, "usage: %s [-p] [file ...]\n", *argv);
+			fprintf(stderr, "usage: %s [-p] [-e player] [file ...]\n",
+			    *argv);
 			return 1;
 		}
 	}
 	argc -= optind;
 	argv += optind;
 
-	ao_initialize();
-	signals(handle);
+	signal(SIGCHLD, handle);
+	signal(SIGINFO, handle);
+	signal(SIGINT, handle);
 
 	for (i = 0; i < argc && (persist || player.status == 0); ++i) {
 		if (play(argv[i]))
 			die(argv[i]);
+		puts(player.path);
 		while (player.state != OFF)
 			pause();
 	}
 
-	ao_shutdown();
 	return player.status;
 }

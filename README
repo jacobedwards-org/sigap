@@ -1,0 +1,8 @@
+I made this because I wanted a truly simple (in both usage and
+implementation) way to play a variety of audio formats.  While
+sndfile-play(1) would work well enough, it doesn't report errors
+in the way of it's exit status.
+
+The very simple ap(1) plays from the standard input or the given
+file. To facilitate a file queue and basic controls with signals
+sigap(1) is provided.

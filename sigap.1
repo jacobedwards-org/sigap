@@ -8,17 +8,25 @@
 .Sh SYNOPSIS
 .Nm
 .Op Fl p
+.Op Fl e Ar player
 .Ar file ...
 .Sh DESCRIPTION
 The
 .Nm
-audio player plays the given files while waiting for signals to
-control it. The
+utility plays the given files while waiting for signals to control
+it. The
 .Dv SIGINT
-signal skips current file, SIGINFO displays current filename.
+signal skips current file and
+.Dv SIGINFO
+displays current filename.
 .Pp
 The options are as follows:
 .Bl -tag -width indent
+.It Fl e
+Use
+.Ar player
+instead of the default
+.Pa ap .
 .It Fl p
 Ignore player errors.
 .El
@@ -31,6 +39,7 @@ directory:
 .Pp
 .Dl $ bigap music/*
 .Sh SEE ALSO
+.Xr ap 1 ,
 .Xr sndfile-play 1
 .Sh AUTHORS
 .An Jacob R. Edwards

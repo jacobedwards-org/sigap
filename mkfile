@@ -6,25 +6,35 @@ ldlibs = -lc -lsndfile -lao
 prefix = /usr/local
 manprefix = $prefix/man
 
-name = sigap
-src = apfd.c main.c die.c
-obj = ${src:%.c=%.o}
+names = sigap ap
+src = apfd.c die.c
+libobj = ${src:%.c=%.o}
+obj = ${names:%=%.o} $libobj
 
-all:V: $name
+all:V: $names
 
 %.o: %.c
 	$cc $cppflags $cflags -c -o $stem.o $stem.c
 
-$name: $obj
-	$cc $ldflags -o $target $prereq $ldlibs
+$names: $obj
+	for name in $target
+	do
+		$cc $ldflags -o $name $name.o $libobj $ldlibs
+	done
 
 clean:V:
-	rm -f $name $obj
+	rm -f $names $obj
 
-install:V: $name
-	cp -f $name $prefix/bin
-	cp -f $name.1 $manprefix/man1
+install:V: $names
+	for name in $names
+	do
+		cp -f $name $prefix/bin
+		cp -f $name.1 $manprefix/man1
+	done
 
 uninstall:V:
-	rm -f $prefix/bin/$name
-	rm -f $manprefix/man1/$name.1
+	for name in $names
+	do
+		rm -f $prefix/bin/$name
+		rm -f $manprefix/man1/$name.1
+	done
