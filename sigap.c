@@ -38,6 +38,7 @@ static struct player {
 } player;
 
 static char *ap[] = { "ap", NULL };
+static int loop;
 static int persist;
 
 void
@@ -102,16 +103,19 @@ main(int argc, char *argv[])
 		die("pledge");
 #endif
 
-	while ((c = getopt(argc, argv, "e:p")) != -1) {
+	while ((c = getopt(argc, argv, "e:lp")) != -1) {
 		switch (c) {
 		case 'e':
 			*ap = optarg;
+			break;
+		case 'l':
+			loop = 1;
 			break;
 		case 'p':
 			persist = 1;
 			break;
 		default:
-			fprintf(stderr, "usage: %s [-p] [-e player] [file ...]\n",
+			fprintf(stderr, "usage: %s [-lp] [-e player] file ...\n",
 			    *argv);
 			return 1;
 		}
@@ -123,7 +127,8 @@ main(int argc, char *argv[])
 	signal(SIGINFO, handle);
 	signal(SIGINT, handle);
 
-	for (i = 0; i < argc && (persist || player.status == 0); ++i) {
+	for (i = 0; i < argc && (persist || player.status == 0);
+	    i = ((loop) ? ((i + 1) % argc) : (i + 1))) {
 		if (play(argv[i]))
 			die(argv[i]);
 		puts(player.path);
