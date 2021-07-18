@@ -14,18 +14,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <ao/ao.h>
+#include <ap.h>
 
 #include <fcntl.h>
 #include <stdio.h>
 
-#include "apfd.h"
-#include "die.h"
-
 int
 main(int argc, char *argv[])
 {
-	char *status;
+	int status;
 
 	if (argc > 2) {
 		fprintf(stderr, "usage: %s [file]\n", *argv);
@@ -33,11 +30,11 @@ main(int argc, char *argv[])
 	}
 
 	ao_initialize();
-	status = apfd(open(argv[1] ? argv[1] : "/dev/stdin", O_RDONLY));
+	status = ap(open(argv[1] ? argv[1] : "/dev/stdin", O_RDONLY));
 	ao_shutdown();
 
 	if (status) {
-		fprintf(stderr, "%s.\n", status);
+		perror("ap");
 		return 1;
 	}
 	return 0;

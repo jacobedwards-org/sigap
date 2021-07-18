@@ -1,5 +1,5 @@
 .\" Copyright 2021 Jacob R. Edwards
-.Dd April 8, 2021
+.Dd July 18, 2021
 .Dt SIGAP 1
 .Os
 .Sh NAME
@@ -8,7 +8,6 @@
 .Sh SYNOPSIS
 .Nm
 .Op Fl lp
-.Op Fl e Ar player
 .Ar file ...
 .Sh DESCRIPTION
 The
@@ -16,17 +15,15 @@ The
 utility plays the given files while waiting for signals to control
 it. The
 .Dv SIGINT
-signal skips current file and
+signal skips current file,
 .Dv SIGINFO
-displays current filename.
+displays current filename,
+and
+.Dv SIGQUIT
+quits the program.
 .Pp
 The options are as follows:
 .Bl -tag -width indent
-.It Fl e Ar player
-Use
-.Ar player
-instead of the default
-.Pa ap .
 .It Fl l
 Loop the queue.
 .It Fl p

@@ -14,100 +14,47 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#include <sys/wait.h>
+#include <ap.h>
 
 #include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <unistd.h>
 
-#include "apfd.h"
-#include "die.h"
-
-enum state {
-	OFF,
-	STOPPED,
-	RUNNING,
-};
-
-static struct player {
-	char *path;
-	int state;
-	int status;
-	pid_t pid;
-} player;
-
-static char *ap[] = { "ap", NULL };
+static int info;
 static int loop;
+static int next;
 static int persist;
+static int quit;
 
 void
 handle(int sig)
 {
-	int status;
-
 	switch (sig) {
 	case SIGINFO:
-		puts(player.path);
+		info = 1;
 		break;
 	case SIGINT:
-		if (player.state != OFF && kill(player.pid, SIGTERM))
-			perror("kill");
+		next = 1;
 		break;
-	case SIGCHLD:
-		while ((waitpid(player.pid, &status, 0)) != -1) {
-			if (WIFEXITED(status)) {
-				player.state = OFF;
-				player.status = WEXITSTATUS(status);
-			} else if (WIFSIGNALED(status)) {
-				player.state = OFF;
-			} else if (WIFSTOPPED(status)) {
-				player.state = STOPPED;
-			} else if (WIFCONTINUED(status)) {
-				player.state = RUNNING;
-			}
-		}
+	case SIGQUIT:
+		quit = 1;
 		break;
 	}
-}
-
-int
-play(char *path)
-{
-	char *status;
-
-	player.state = RUNNING;
-	player.path = path;
-	player.pid = fork();
-	if (player.pid != 0) {
-		if (player.pid == -1)
-			player.state = OFF;
-		return player.pid == -1;
-	}
-
-	if (dup2(open(path, O_RDONLY), 0) == -1)
-		die(path);
-	execvp(*ap, ap);
-	perror(*ap);
-	_exit(1);
 }
 
 int
 main(int argc, char *argv[])
 {
 	int c;
+	int fd;
 	int i;
+	sample buf[4096];
+	ssize_t wrote;
+	struct ap *ap;
 
-#ifdef __OpenBSD__
-	if (pledge("stdio rpath proc exec", NULL) == -1)
-		die("pledge");
-#endif
-
-	while ((c = getopt(argc, argv, "e:lp")) != -1) {
+	while ((c = getopt(argc, argv, "lp")) != -1) {
 		switch (c) {
-		case 'e':
-			*ap = optarg;
-			break;
 		case 'l':
 			loop = 1;
 			break;
@@ -115,7 +62,7 @@ main(int argc, char *argv[])
 			persist = 1;
 			break;
 		default:
-			fprintf(stderr, "usage: %s [-lp] [-e player] file ...\n",
+			fprintf(stderr, "usage: %s [-lp] file ...\n",
 			    *argv);
 			return 1;
 		}
@@ -123,18 +70,44 @@ main(int argc, char *argv[])
 	argc -= optind;
 	argv += optind;
 
-	signal(SIGCHLD, handle);
 	signal(SIGINFO, handle);
 	signal(SIGINT, handle);
+	signal(SIGQUIT, handle);
 
-	for (i = 0; i < argc && (persist || player.status == 0);
-	    i = ((loop) ? ((i + 1) % argc) : (i + 1))) {
-		if (play(argv[i]))
-			die(argv[i]);
-		puts(player.path);
-		while (player.state != OFF)
-			pause();
+	ao_initialize();
+
+	for (i = 0; i < argc; ++i) {
+		ap = apopen((fd = open(argv[i], O_RDONLY)));
+		if (ap == NULL) {
+aperror:
+			perror(argv[i]);
+			if (persist)
+				continue;
+			exit(1);
+		}
+
+		info = 1;
+		while (!next &&
+		    (wrote = applay(ap, buf, sizeof(buf) / sizeof(*buf))) > 0) {
+			if (quit) {
+				apclose(ap);
+				return 0;
+			}
+			if (info) {
+				info = 0;
+				puts(argv[i]);
+			}
+		}
+
+		apclose(ap);
+		if (loop && i + 1 == argc)
+			i = 0;
+		if (next)
+			next = 0;
+		if (wrote < 0)
+			goto aperror;
 	}
 
-	return player.status;
+	ao_shutdown();
+	return 0;
 }
