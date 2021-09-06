@@ -4,7 +4,7 @@ cc = tcc
 cflags = -Wall -Wno-write-strings
 cppflags = -I/usr/local/include -I./libap
 ldflags = -L/usr/local/lib -L./libap
-ldlibs =  -lsndfile -lao -lap
+ldlibs = -lsndfile -lao libap/libap.a
 
 prefix = /usr/local
 manprefix = $prefix/man
